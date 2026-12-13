@@ -1,7 +1,7 @@
 /**
  * kwsComponents.js — Custom A-Frame Components for Case Study B8
- * Registers terrain, electric fence perimeters, outposts, threat beacons,
- * animated patrol unit dispatches, camera orbit rig, and 3D XAI HUD.
+ * Registers 3D topographical terrain, electric fence perimeters, outposts,
+ * wildlife threat beacons, animated patrol dispatches, camera orbit rig, and 3D XAI HUD.
  */
 
 import AFRAME from 'aframe';
@@ -15,23 +15,20 @@ const THREE = AFRAME.THREE;
 export function getTerrainElevation(x, z) {
   // Aberdare / Nyeri highland ridge near center-west
   const nyDist = Math.hypot(x - 1, z - 3);
-  const aberdares = Math.max(0, 1.35 * Math.exp(-(nyDist * nyDist) / 95));
+  const aberdares = Math.max(0, 1.55 * Math.exp(-(nyDist * nyDist) / 90));
 
   // Laikipia northern plateau
-  const laikipia = z < -3 ? 0.55 * Math.min(1, (-z - 3) / 14) + 0.15 * Math.sin(x * 0.18) : 0;
+  const laikipia = z < -3 ? 0.65 * Math.min(1, (-z - 3) / 14) + 0.18 * Math.sin(x * 0.18) : 0;
 
   // Tsavo southern plains & Galana River cut
   const riverZ = 13 + Math.sin(x * 0.18) * 2.5;
   const distToRiver = Math.abs(z - riverZ);
-  const riverCut = x < 4 ? -0.32 * Math.exp(-(distToRiver * distToRiver) / 3.5) : 0;
+  const riverCut = x < 4 ? -0.36 * Math.exp(-(distToRiver * distToRiver) / 3.5) : 0;
 
-  const gentleHills = 0.14 * Math.sin(x * 0.16) * Math.cos(z * 0.16);
-  return Math.max(0.05, 0.35 + aberdares + laikipia + riverCut + gentleHills);
+  const gentleHills = 0.16 * Math.sin(x * 0.16) * Math.cos(z * 0.16);
+  return Math.max(0.08, 0.42 + aberdares + laikipia + riverCut + gentleHills);
 }
 
-/**
- * Helper: Creates a crisp high-DPI canvas texture for 3D labels and XAI HUD
- */
 function createLabelCanvas(width, height) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -39,10 +36,47 @@ function createLabelCanvas(width, height) {
   return canvas;
 }
 
+function drawRoundRect(ctx, x, y, w, h, r) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+function createRegionSprite(title, subtitle, accentColor) {
+  const canvas = createLabelCanvas(420, 88);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'rgba(9, 14, 13, 0.78)';
+  ctx.strokeStyle = accentColor;
+  ctx.lineWidth = 2;
+  drawRoundRect(ctx, 4, 4, 412, 80, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = accentColor;
+  ctx.font = 'bold 17px "JetBrains Mono", monospace';
+  ctx.fillText(subtitle, 18, 32);
+
+  ctx.fillStyle = '#F1F5F9';
+  ctx.font = 'bold 24px "Outfit", sans-serif';
+  ctx.fillText(title, 18, 64);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(6.4, 1.35, 1);
+  return sprite;
+}
+
 export function registerKWSComponents() {
   // 1. Topographical Kenyan Conservancy Terrain Grid
   if (!AFRAME.components['kws-terrain-grid']) {
     AFRAME.registerComponent('kws-terrain-grid', {
+      schema: {},
       init() {
         const size = 60;
         const segments = 76;
@@ -58,19 +92,18 @@ export function registerKWSComponents() {
           const y = getTerrainElevation(x, z);
           posAttr.setY(i, y);
 
-          // River check
           const riverZ = 13 + Math.sin(x * 0.18) * 2.5;
-          const isRiver = x < 4 && Math.abs(z - riverZ) < 1.15;
+          const isRiver = x < 4 && Math.abs(z - riverZ) < 1.2;
 
           const c = new THREE.Color();
           if (isRiver) {
-            c.set('#144856'); // Galana/Tsavo river channel
-          } else if (y > 1.1) {
-            c.set('#1C382B'); // Aberdare highland forest
+            c.set('#165B6D'); // Galana / Tsavo river channel
+          } else if (y > 1.2) {
+            c.set('#224936'); // Aberdare highland forest
           } else if (z < -3) {
-            c.set('#283324'); // Laikipia savannah plateau
+            c.set('#34422C'); // Laikipia savannah plateau
           } else {
-            c.set('#2B251D'); // Tsavo red-ochre bushland
+            c.set('#3A2F23'); // Tsavo red-ochre bushland
           }
           colors.push(c.r, c.g, c.b);
         }
@@ -80,7 +113,7 @@ export function registerKWSComponents() {
 
         const mat = new THREE.MeshStandardMaterial({
           vertexColors: true,
-          roughness: 0.88,
+          roughness: 0.85,
           metalness: 0.08,
           flatShading: true,
         });
@@ -89,44 +122,65 @@ export function registerKWSComponents() {
         terrainMesh.receiveShadow = true;
         this.el.setObject3D('terrain', terrainMesh);
 
-        // Tactical topographic wireframe overlay
+        // Tactical topographic wireframe contour overlay
         const wireMat = new THREE.MeshBasicMaterial({
-          color: '#3D5A4C',
+          color: '#527967',
           wireframe: true,
           transparent: true,
-          opacity: 0.14,
+          opacity: 0.22,
         });
         const wireMesh = new THREE.Mesh(geo.clone(), wireMat);
         wireMesh.position.y = 0.03;
         this.el.setObject3D('wireframe', wireMesh);
 
-        // Stylized acacia & highland trees for spatial scale
+        // Operations map plinth border frame
+        const plinth = new THREE.Mesh(
+          new THREE.BoxGeometry(60.6, 0.5, 60.6),
+          new THREE.MeshStandardMaterial({ color: '#0F1816', roughness: 0.7, metalness: 0.3 })
+        );
+        plinth.position.y = -0.22;
+        this.el.setObject3D('plinth', plinth);
+
+        // Stylized acacia & highland forest clusters
         const treeGroup = new THREE.Group();
-        const trunkMat = new THREE.MeshStandardMaterial({ color: '#3F2E21', roughness: 0.9 });
-        const canopyMat = new THREE.MeshStandardMaterial({ color: '#244A34', roughness: 0.85, flatShading: true });
+        const trunkMat = new THREE.MeshStandardMaterial({ color: '#4A3525', roughness: 0.9 });
+        const canopyMat = new THREE.MeshStandardMaterial({ color: '#2B5B3F', roughness: 0.85, flatShading: true });
 
-        // Deterministic pseudo-random tree placement
-        for (let i = 0; i < 65; i++) {
-          const rx = ((Math.sin(i * 12.9898) * 43758.5453) % 1);
-          const rz = ((Math.sin(i * 78.233) * 19341.123) % 1);
-          const x = (Math.abs(rx) - 0.5) * 52;
-          const z = (Math.abs(rz) - 0.5) * 52;
+        for (let i = 0; i < 72; i++) {
+          const rx = Math.sin(i * 12.9898) * 43758.5453;
+          const rz = Math.sin(i * 78.233) * 19341.123;
+          const nx = rx - Math.floor(rx);
+          const nz = rz - Math.floor(rz);
+          const x = (nx - 0.5) * 52;
+          const z = (nz - 0.5) * 52;
           const y = getTerrainElevation(x, z);
-          if (y < 0.22) continue; // skip river
+          if (y < 0.28) continue;
 
-          const scale = 0.65 + (i % 5) * 0.14;
+          const scale = 0.7 + (i % 5) * 0.15;
           const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.55 * scale, 5), trunkMat);
           trunk.position.set(x, y + 0.25 * scale, z);
-          const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.45 * scale, 0.42 * scale, 6), canopyMat);
-          canopy.position.set(x, y + 0.62 * scale, z);
+          const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.48 * scale, 0.44 * scale, 6), canopyMat);
+          canopy.position.set(x, y + 0.64 * scale, z);
           treeGroup.add(trunk, canopy);
         }
+
+        // Corridor geographic region markers
+        const tsavoLabel = createRegionSprite('TSAVO CORRIDOR', 'REGION · SOUTH-WEST PLAINS', 'rgba(245, 158, 11, 0.7)');
+        tsavoLabel.position.set(-15, getTerrainElevation(-15, 15) + 3.2, 15);
+
+        const laikipiaLabel = createRegionSprite('LAIKIPIA PLATEAU', 'REGION · NORTHERN CONSERVANCY', 'rgba(56, 189, 248, 0.7)');
+        laikipiaLabel.position.set(14, getTerrainElevation(14, -14) + 3.2, -14);
+
+        const nyeriLabel = createRegionSprite('NYERI / ABERDARE', 'REGION · HIGHLAND SALIENT', 'rgba(16, 185, 129, 0.7)');
+        nyeriLabel.position.set(4, getTerrainElevation(4, 4) + 3.6, 4);
+
+        treeGroup.add(tsavoLabel, laikipiaLabel, nyeriLabel);
         this.el.setObject3D('trees', treeGroup);
       },
     });
   }
 
-  // 2. Electric Fence Perimeter Segment (reacts to breach events in real time)
+  // 2. Electric Fence Perimeter Segment (pulses red/amber on breach)
   if (!AFRAME.components['kws-fence-perimeter']) {
     AFRAME.registerComponent('kws-fence-perimeter', {
       schema: {
@@ -137,15 +191,11 @@ export function registerKWSComponents() {
       },
       init() {
         this.group = new THREE.Group();
-        this.sparks = [];
         this.buildFence();
         this.el.setObject3D('fence', this.group);
       },
       update(oldData) {
-        if (
-          oldData.breached !== undefined &&
-          oldData.breached !== this.data.breached
-        ) {
+        if (oldData.breached !== undefined && oldData.breached !== this.data.breached) {
           this.updateBreachVisuals();
         }
       },
@@ -156,8 +206,8 @@ export function registerKWSComponents() {
         const dist = p1.distanceTo(p2);
         const steps = Math.max(4, Math.floor(dist / 2.2));
 
-        const postGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.9, 6);
-        const postMat = new THREE.MeshStandardMaterial({ color: '#64748B', metalness: 0.5, roughness: 0.4 });
+        const postGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.95, 6);
+        const postMat = new THREE.MeshStandardMaterial({ color: '#94A3B8', metalness: 0.5, roughness: 0.4 });
 
         const wirePointsTop = [];
         const wirePointsMid = [];
@@ -172,29 +222,28 @@ export function registerKWSComponents() {
           post.position.set(x, y + 0.45, z);
           this.group.add(post);
 
-          wirePointsTop.push(new THREE.Vector3(x, y + 0.82, z));
+          wirePointsTop.push(new THREE.Vector3(x, y + 0.86, z));
           wirePointsMid.push(new THREE.Vector3(x, y + 0.52, z));
         }
 
         this.wireMat = new THREE.MeshBasicMaterial({
           color: this.data.breached ? '#EF4444' : '#38BDF8',
           transparent: true,
-          opacity: 0.9,
+          opacity: 0.92,
         });
 
         const curveTop = new THREE.CatmullRomCurve3(wirePointsTop);
         const curveMid = new THREE.CatmullRomCurve3(wirePointsMid);
-        this.topWire = new THREE.Mesh(new THREE.TubeGeometry(curveTop, steps * 2, 0.038, 5, false), this.wireMat);
-        this.midWire = new THREE.Mesh(new THREE.TubeGeometry(curveMid, steps * 2, 0.028, 5, false), this.wireMat);
+        this.topWire = new THREE.Mesh(new THREE.TubeGeometry(curveTop, steps * 2, 0.045, 5, false), this.wireMat);
+        this.midWire = new THREE.Mesh(new THREE.TubeGeometry(curveMid, steps * 2, 0.032, 5, false), this.wireMat);
         this.group.add(this.topWire, this.midWire);
 
-        // Breach spark orb at midpoint
         const midX = (start.x + end.x) / 2;
         const midZ = (start.z + end.z) / 2;
-        const midY = getTerrainElevation(midX, midZ) + 0.9;
+        const midY = getTerrainElevation(midX, midZ) + 0.95;
         this.breachOrb = new THREE.Mesh(
-          new THREE.SphereGeometry(0.32, 10, 10),
-          new THREE.MeshBasicMaterial({ color: '#F97316', transparent: true, opacity: 0.85 })
+          new THREE.SphereGeometry(0.38, 10, 10),
+          new THREE.MeshBasicMaterial({ color: '#F97316', transparent: true, opacity: 0.9 })
         );
         this.breachOrb.position.set(midX, midY, midZ);
         this.breachOrb.visible = this.data.breached;
@@ -207,17 +256,17 @@ export function registerKWSComponents() {
       },
       tick(time) {
         if (this.data.breached && this.breachOrb && this.wireMat) {
-          const pulse = 0.65 + 0.45 * Math.sin(time * 0.012);
+          const pulse = 0.7 + 0.45 * Math.sin(time * 0.012);
           this.breachOrb.scale.setScalar(pulse);
           this.wireMat.opacity = 0.5 + 0.5 * Math.abs(Math.sin(time * 0.01));
         } else if (this.wireMat) {
-          this.wireMat.opacity = 0.82;
+          this.wireMat.opacity = 0.85;
         }
       },
     });
   }
 
-  // 3. Ranger Outpost Station with Crisp Billboard Label
+  // 3. KWS Ranger Outpost Station
   if (!AFRAME.components['kws-outpost']) {
     AFRAME.registerComponent('kws-outpost', {
       schema: {
@@ -225,56 +274,47 @@ export function registerKWSComponents() {
         corridor: { type: 'string', default: 'Tsavo' },
       },
       init() {
-        const pos = this.el.object3D.position;
-        const y = getTerrainElevation(pos.x, pos.z);
-        pos.y = y;
-
         const group = new THREE.Group();
 
-        // Concrete helipad / base
         const base = new THREE.Mesh(
-          new THREE.CylinderGeometry(1.1, 1.25, 0.16, 8),
-          new THREE.MeshStandardMaterial({ color: '#1E293B', roughness: 0.7, metalness: 0.2 })
+          new THREE.CylinderGeometry(1.15, 1.3, 0.18, 8),
+          new THREE.MeshStandardMaterial({ color: '#1E293B', roughness: 0.7, metalness: 0.25 })
         );
-        base.position.y = 0.08;
+        base.position.y = 0.09;
         group.add(base);
 
-        // Command bunker
         const bunker = new THREE.Mesh(
-          new THREE.BoxGeometry(0.95, 0.5, 0.75),
+          new THREE.BoxGeometry(1.0, 0.52, 0.8),
           new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.6 })
         );
-        bunker.position.set(0, 0.38, 0);
+        bunker.position.set(0, 0.4, 0);
         group.add(bunker);
 
-        // Radio mast + emerald/amber beacon
         const mast = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.03, 0.04, 1.35, 6),
-          new THREE.MeshStandardMaterial({ color: '#94A3B8', metalness: 0.7 })
+          new THREE.CylinderGeometry(0.035, 0.045, 1.45, 6),
+          new THREE.MeshStandardMaterial({ color: '#CBD5E1', metalness: 0.7 })
         );
-        mast.position.set(0.32, 0.9, -0.2);
+        mast.position.set(0.32, 0.95, -0.2);
         group.add(mast);
 
         const tip = new THREE.Mesh(
-          new THREE.SphereGeometry(0.11, 8, 8),
+          new THREE.SphereGeometry(0.13, 8, 8),
           new THREE.MeshBasicMaterial({ color: '#10B981' })
         );
-        tip.position.set(0.32, 1.6, -0.2);
+        tip.position.set(0.32, 1.72, -0.2);
         group.add(tip);
 
-        // Crisp 3D billboard label
         const canvas = createLabelCanvas(360, 84);
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = 'rgba(11, 17, 16, 0.88)';
-        ctx.strokeStyle = 'rgba(16, 185, 129, 0.65)';
+        ctx.fillStyle = 'rgba(11, 17, 16, 0.92)';
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.75)';
         ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.roundRect(6, 6, 348, 72, 10);
+        drawRoundRect(ctx, 6, 6, 348, 72, 10);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = '#10B981';
-        ctx.font = 'bold 18px "JetBrains Mono", monospace';
+        ctx.font = 'bold 17px "JetBrains Mono", monospace';
         ctx.fillText(`OUTPOST · ${this.data.corridor.toUpperCase()}`, 20, 32);
 
         ctx.fillStyle = '#F1F5F9';
@@ -282,10 +322,9 @@ export function registerKWSComponents() {
         ctx.fillText(this.data.name, 20, 60);
 
         const tex = new THREE.CanvasTexture(canvas);
-        const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-        const sprite = new THREE.Sprite(spriteMat);
-        sprite.scale.set(3.8, 0.9, 1);
-        sprite.position.set(0, 2.35, 0);
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+        sprite.scale.set(4.1, 0.96, 1);
+        sprite.position.set(0, 2.55, 0);
         group.add(sprite);
 
         this.el.setObject3D('outpost', group);
@@ -307,8 +346,6 @@ export function registerKWSComponents() {
         isSelected: { type: 'boolean', default: false },
       },
       init() {
-        const pos = this.el.object3D.position;
-        pos.y = getTerrainElevation(pos.x, pos.z);
         this.group = new THREE.Group();
         this.buildMarker();
         this.el.setObject3D('marker', this.group);
@@ -318,7 +355,8 @@ export function registerKWSComponents() {
           oldData.corroboratedCount !== undefined &&
           (oldData.corroboratedCount !== this.data.corroboratedCount ||
             oldData.isSelected !== this.data.isSelected ||
-            oldData.cf !== this.data.cf)
+            oldData.cf !== this.data.cf ||
+            oldData.threatLevel !== this.data.threatLevel)
         ) {
           this.group.clear();
           this.buildMarker();
@@ -334,60 +372,55 @@ export function registerKWSComponents() {
       },
       buildMarker() {
         const color = this._colorForThreat(this.data.threatLevel);
-        const spireHeight = 1.6 + this.data.threatScore * 2.2;
+        const spireHeight = 1.8 + this.data.threatScore * 2.4;
 
-        // Vertical glowing beacon spire
         this.spire = new THREE.Mesh(
-          new THREE.ConeGeometry(0.42, spireHeight, 6),
+          new THREE.ConeGeometry(0.46, spireHeight, 6),
           new THREE.MeshStandardMaterial({
             color,
             emissive: color,
-            emissiveIntensity: this.data.isSelected ? 0.85 : 0.45,
+            emissiveIntensity: this.data.isSelected ? 0.9 : 0.5,
             roughness: 0.3,
             transparent: true,
-            opacity: 0.9,
+            opacity: 0.92,
           })
         );
-        this.spire.position.y = spireHeight / 2 + 0.15;
-        this.spire.rotation.x = Math.PI; // Inverted pointer tip touching incident coords
+        this.spire.position.y = spireHeight / 2 + 0.18;
+        this.spire.rotation.x = Math.PI;
         this.group.add(this.spire);
 
-        // Pulsing ground radar ring
         this.ring = new THREE.Mesh(
-          new THREE.RingGeometry(0.65, 0.95, 28),
+          new THREE.RingGeometry(0.7, 1.02, 28),
           new THREE.MeshBasicMaterial({
             color,
             side: THREE.DoubleSide,
             transparent: true,
-            opacity: 0.85,
+            opacity: 0.88,
           })
         );
         this.ring.rotation.x = -Math.PI / 2;
-        this.ring.position.y = 0.14;
+        this.ring.position.y = 0.16;
         this.group.add(this.ring);
 
-        // Orbiting herd size pips (max 8 visual pips)
         this.herdOrbit = new THREE.Group();
         this.herdOrbit.position.y = spireHeight * 0.65;
         const pipCount = Math.min(8, Math.max(1, this.data.herdSize));
-        const pipGeo = new THREE.SphereGeometry(0.13, 8, 8);
+        const pipGeo = new THREE.SphereGeometry(0.14, 8, 8);
         const pipMat = new THREE.MeshBasicMaterial({ color: '#FDE68A' });
         for (let i = 0; i < pipCount; i++) {
           const angle = (i / pipCount) * Math.PI * 2;
           const pip = new THREE.Mesh(pipGeo, pipMat);
-          pip.position.set(Math.cos(angle) * 0.95, 0, Math.sin(angle) * 0.95);
+          pip.position.set(Math.cos(angle) * 1.0, 0, Math.sin(angle) * 1.0);
           this.herdOrbit.add(pip);
         }
         this.group.add(this.herdOrbit);
 
-        // Crisp floating 3D callout sprite
         const canvas = createLabelCanvas(420, 118);
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = this.data.isSelected ? 'rgba(15, 23, 21, 0.96)' : 'rgba(11, 17, 16, 0.86)';
+        ctx.fillStyle = this.data.isSelected ? 'rgba(15, 23, 21, 0.96)' : 'rgba(11, 17, 16, 0.88)';
         ctx.strokeStyle = color;
         ctx.lineWidth = this.data.isSelected ? 5 : 3;
-        ctx.beginPath();
-        ctx.roundRect(6, 6, 408, 106, 12);
+        drawRoundRect(ctx, 6, 6, 408, 106, 12);
         ctx.fill();
         ctx.stroke();
 
@@ -397,7 +430,7 @@ export function registerKWSComponents() {
         ctx.fillText(`${this.data.threatLevel} (${this.data.threatScore.toFixed(2)})${dupTag}`, 22, 36);
 
         ctx.fillStyle = '#F8FAFC';
-        ctx.font = 'bold 25px "Outfit", sans-serif';
+        ctx.font = 'bold 24px "Outfit", sans-serif';
         const sp = this.data.species.toUpperCase();
         ctx.fillText(`${sp} (×${this.data.herdSize}) · ${this.data.sectorLabel}`, 22, 70);
 
@@ -407,14 +440,14 @@ export function registerKWSComponents() {
 
         const tex = new THREE.CanvasTexture(canvas);
         const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-        sprite.scale.set(4.8, 1.35, 1);
-        sprite.position.set(0, spireHeight + 1.15, 0);
+        sprite.scale.set(5.2, 1.46, 1);
+        sprite.position.set(0, spireHeight + 1.25, 0);
         this.group.add(sprite);
       },
       tick(time) {
         if (this.ring) {
           const cycle = (time * 0.0014) % 1;
-          const s = 0.8 + cycle * 2.1;
+          const s = 0.85 + cycle * 2.2;
           this.ring.scale.set(s, s, 1);
           this.ring.material.opacity = (1 - cycle) * 0.85;
         }
@@ -425,7 +458,7 @@ export function registerKWSComponents() {
     });
   }
 
-  // 5. Animated Patrol Unit Dispatch (Helicopter / Cruiser / Fence Truck)
+  // 5. Animated Patrol Unit Dispatch
   if (!AFRAME.components['kws-patrol-unit']) {
     AFRAME.registerComponent('kws-patrol-unit', {
       schema: {
@@ -459,14 +492,13 @@ export function registerKWSComponents() {
           pts.push(new THREE.Vector3(x, y, z));
         }
         const curve = new THREE.CatmullRomCurve3(pts);
-        const geo = new THREE.TubeGeometry(curve, 32, 0.05, 5, false);
+        const geo = new THREE.TubeGeometry(curve, 32, 0.06, 5, false);
         const mat = new THREE.MeshBasicMaterial({
           color,
           transparent: true,
-          opacity: 0.65,
+          opacity: 0.72,
         });
-        const pathMesh = new THREE.Mesh(geo, mat);
-        this.el.setObject3D('path', pathMesh);
+        this.el.setObject3D('path', new THREE.Mesh(geo, mat));
       },
       buildVehicle() {
         const { vehicleType, color, unitCode } = this.data;
@@ -474,7 +506,7 @@ export function registerKWSComponents() {
 
         if (vehicleType === 'helicopter') {
           const body = new THREE.Mesh(
-            new THREE.SphereGeometry(0.45, 10, 8),
+            new THREE.SphereGeometry(0.48, 10, 8),
             new THREE.MeshStandardMaterial({ color, metalness: 0.4, roughness: 0.35 })
           );
           body.scale.set(1.0, 0.75, 1.6);
@@ -488,43 +520,40 @@ export function registerKWSComponents() {
           this.craft.add(tail);
 
           this.rotor = new THREE.Mesh(
-            new THREE.BoxGeometry(2.2, 0.04, 0.14),
+            new THREE.BoxGeometry(2.4, 0.05, 0.16),
             new THREE.MeshBasicMaterial({ color: '#F8FAFC' })
           );
-          this.rotor.position.y = 0.42;
+          this.rotor.position.y = 0.44;
           this.craft.add(this.rotor);
         } else {
-          // 4x4 Cruiser or Fence Repair Truck
           const chassis = new THREE.Mesh(
-            new THREE.BoxGeometry(0.62, 0.35, 1.05),
+            new THREE.BoxGeometry(0.66, 0.38, 1.1),
             new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.25 })
           );
-          chassis.position.y = 0.22;
+          chassis.position.y = 0.24;
           this.craft.add(chassis);
 
           const cab = new THREE.Mesh(
-            new THREE.BoxGeometry(0.54, 0.25, 0.55),
+            new THREE.BoxGeometry(0.56, 0.26, 0.56),
             new THREE.MeshStandardMaterial({ color: '#E2E8F0', roughness: 0.4 })
           );
-          cab.position.set(0, 0.48, 0.08);
+          cab.position.set(0, 0.5, 0.08);
           this.craft.add(cab);
 
           this.beacon = new THREE.Mesh(
-            new THREE.SphereGeometry(0.11, 8, 8),
+            new THREE.SphereGeometry(0.12, 8, 8),
             new THREE.MeshBasicMaterial({ color: '#FFFFFF' })
           );
-          this.beacon.position.set(0, 0.66, 0.08);
+          this.beacon.position.set(0, 0.7, 0.08);
           this.craft.add(this.beacon);
         }
 
-        // Unit callsign tag
         const canvas = createLabelCanvas(220, 56);
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = 'rgba(11, 17, 16, 0.9)';
+        ctx.fillStyle = 'rgba(11, 17, 16, 0.92)';
         ctx.strokeStyle = color;
         ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.roundRect(4, 4, 212, 48, 8);
+        drawRoundRect(ctx, 4, 4, 212, 48, 8);
         ctx.fill();
         ctx.stroke();
 
@@ -536,15 +565,14 @@ export function registerKWSComponents() {
         const sprite = new THREE.Sprite(
           new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthTest: false })
         );
-        sprite.scale.set(2.3, 0.6, 1);
-        sprite.position.set(0, 1.15, 0);
+        sprite.scale.set(2.5, 0.65, 1);
+        sprite.position.set(0, 1.25, 0);
         this.craft.add(sprite);
 
         this.unitGroup.add(this.craft);
       },
       tick(time, delta) {
         const dt = Math.min(delta, 50) / 1000;
-        // Traverse from outpost to target over ~6 seconds, then hold/patrol around target
         this.progress = Math.min(1, this.progress + dt * 0.17);
 
         const { startPos, targetPos, vehicleType, offset } = this.data;
@@ -561,12 +589,10 @@ export function registerKWSComponents() {
               ? groundY + 0.8 + Math.sin(this.progress * Math.PI) * 5.2
               : groundY + 0.1;
 
-          // Face direction of travel
           const dx = targetPos.x - startPos.x;
           const dz = targetPos.z - startPos.z;
           this.craft.rotation.y = Math.atan2(dx, dz);
         } else {
-          // Orbit gently at incident perimeter
           const orbitT = time * 0.0008 + spreadAngle;
           const r = vehicleType === 'helicopter' ? 2.4 : 1.5;
           x = targetPos.x + Math.cos(orbitT) * r;
@@ -592,14 +618,14 @@ export function registerKWSComponents() {
   if (!AFRAME.components['kws-xai-hud']) {
     AFRAME.registerComponent('kws-xai-hud', {
       schema: {
-        payload: { type: 'string', default: '{}' },
+        payload: { type: 'string', default: '' },
       },
       init() {
         this.canvas = createLabelCanvas(1152, 620);
         this.texture = new THREE.CanvasTexture(this.canvas);
         this.texture.minFilter = THREE.LinearFilter;
 
-        const geo = new THREE.PlaneGeometry(17.5, 9.4);
+        const geo = new THREE.PlaneGeometry(18.5, 9.95);
         const mat = new THREE.MeshBasicMaterial({
           map: this.texture,
           transparent: true,
@@ -607,15 +633,21 @@ export function registerKWSComponents() {
         });
         this.board = new THREE.Mesh(geo, mat);
 
-        // Sleek dark metallic frame behind the XAI panel
         const frame = new THREE.Mesh(
-          new THREE.BoxGeometry(17.9, 9.8, 0.18),
+          new THREE.BoxGeometry(18.9, 10.35, 0.2),
           new THREE.MeshStandardMaterial({ color: '#0F1715', metalness: 0.6, roughness: 0.3 })
         );
-        frame.position.z = -0.11;
+        frame.position.z = -0.12;
+
+        // Support pylons anchoring the 3D XAI board to the northern terrain ridge
+        const pylonMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.5, roughness: 0.4 });
+        const pylonL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 9.5, 8), pylonMat);
+        pylonL.position.set(-7.5, -5.2, -0.15);
+        const pylonR = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 9.5, 8), pylonMat);
+        pylonR.position.set(7.5, -5.2, -0.15);
 
         const group = new THREE.Group();
-        group.add(frame, this.board);
+        group.add(frame, this.board, pylonL, pylonR);
         this.el.setObject3D('xai-hud', group);
         this.renderHUD();
       },
@@ -625,7 +657,8 @@ export function registerKWSComponents() {
       renderHUD() {
         let data = null;
         try {
-          data = JSON.parse(this.data.payload);
+          const decoded = this.data.payload ? decodeURIComponent(this.data.payload) : '{}';
+          data = JSON.parse(decoded);
         } catch {
           data = null;
         }
@@ -636,12 +669,10 @@ export function registerKWSComponents() {
         ctx.fillStyle = '#0B1210';
         ctx.fillRect(0, 0, W, H);
 
-        // Border hairline
-        ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
         ctx.lineWidth = 4;
         ctx.strokeRect(4, 4, W - 8, H - 8);
 
-        // Header bar
         ctx.fillStyle = '#121D1A';
         ctx.fillRect(8, 8, W - 16, 68);
         ctx.fillStyle = '#F59E0B';
@@ -656,7 +687,6 @@ export function registerKWSComponents() {
           return;
         }
 
-        // Row 1: NER Extractions
         ctx.fillStyle = '#CBD5E1';
         ctx.font = 'bold 20px "JetBrains Mono", monospace';
         ctx.fillText('1. WILDLIFE & CORRIDOR NER', 28, 112);
@@ -685,7 +715,6 @@ export function registerKWSComponents() {
           ctx.fillText(box.v.slice(0, 22), bx + 14, 182);
         });
 
-        // Row 2: Tokenization & Bilingual Normalization
         ctx.fillStyle = '#CBD5E1';
         ctx.font = 'bold 20px "JetBrains Mono", monospace';
         ctx.fillText('2. TOKENIZATION & STEMMING TAGS', 28, 236);
@@ -712,7 +741,6 @@ export function registerKWSComponents() {
           tx += tw + 10;
         }
 
-        // Row 3: Fired Rule Chain & Dispatches
         ctx.fillStyle = '#CBD5E1';
         ctx.font = 'bold 20px "JetBrains Mono", monospace';
         ctx.fillText('3. FORWARD-CHAINING RULE TRACE & DISPATCHES', 28, 365);
@@ -735,7 +763,6 @@ export function registerKWSComponents() {
           ctx.fillText(`CF:${r.cf >= 0 ? '+' : ''}${r.cf} -> ${r.unit}`, 495, ry + 24);
         });
 
-        // Right column: Recommended Dispatches
         ctx.fillStyle = '#14201D';
         ctx.fillRect(740, 382, 384, 210);
         ctx.strokeStyle = 'rgba(255,255,255,0.12)';
@@ -768,7 +795,7 @@ export function registerKWSComponents() {
     });
   }
 
-  // 7. Interactive Camera Orbit & Preset Rig
+  // 7. Interactive Camera Orbit & Preset Rig (camera-correct Matrix4.lookAt orientation)
   if (!AFRAME.components['kws-camera-rig']) {
     AFRAME.registerComponent('kws-camera-rig', {
       schema: {
@@ -777,10 +804,12 @@ export function registerKWSComponents() {
         focusZ: { type: 'number', default: 4 },
       },
       init() {
-        this.target = new THREE.Vector3(0, 0.5, 4);
-        this.desiredTarget = new THREE.Vector3(0, 0.5, 4);
-        this.spherical = new THREE.Spherical(36, 0.92, 0.15);
-        this.desiredSpherical = new THREE.Spherical(36, 0.92, 0.15);
+        this.target = new THREE.Vector3(0, 0.5, 3);
+        this.desiredTarget = new THREE.Vector3(0, 0.5, 3);
+        this.spherical = new THREE.Spherical(36, 0.92, 0.14);
+        this.desiredSpherical = new THREE.Spherical(36, 0.92, 0.14);
+        this._up = new THREE.Vector3(0, 1, 0);
+        this._lookMat = new THREE.Matrix4();
         this.isDragging = false;
         this.lastPointer = { x: 0, y: 0 };
 
@@ -795,7 +824,7 @@ export function registerKWSComponents() {
           const dy = e.clientY - this.lastPointer.y;
           this.lastPointer = { x: e.clientX, y: e.clientY };
           this.desiredSpherical.theta -= dx * 0.006;
-          this.desiredSpherical.phi = THREE.MathUtils.clamp(this.desiredSpherical.phi - dy * 0.005, 0.35, 1.38);
+          this.desiredSpherical.phi = THREE.MathUtils.clamp(this.desiredSpherical.phi - dy * 0.005, 0.35, 1.42);
         };
         this._onPointerUp = () => {
           this.isDragging = false;
@@ -805,8 +834,8 @@ export function registerKWSComponents() {
           e.preventDefault();
           this.desiredSpherical.radius = THREE.MathUtils.clamp(
             this.desiredSpherical.radius + e.deltaY * 0.025,
-            12,
-            60
+            10,
+            62
           );
         };
 
@@ -814,6 +843,9 @@ export function registerKWSComponents() {
         window.addEventListener('pointermove', this._onPointerMove);
         window.addEventListener('pointerup', this._onPointerUp);
         window.addEventListener('wheel', this._onWheel, { passive: false });
+
+        // Snap immediately on first frame so the scene is visible at t=0
+        this.applyCameraPose();
       },
       remove() {
         window.removeEventListener('pointerdown', this._onPointerDown);
@@ -822,13 +854,17 @@ export function registerKWSComponents() {
         window.removeEventListener('wheel', this._onWheel);
       },
       update(oldData) {
-        if (oldData.preset === this.data.preset && oldData.focusX === this.data.focusX && oldData.focusZ === this.data.focusZ) {
+        if (
+          oldData.preset === this.data.preset &&
+          oldData.focusX === this.data.focusX &&
+          oldData.focusZ === this.data.focusZ
+        ) {
           return;
         }
         switch (this.data.preset) {
           case 'tsavo':
             this.desiredTarget.set(-12, 0.5, 14);
-            this.desiredSpherical.set(22, 0.95, 0.3);
+            this.desiredSpherical.set(22, 0.95, 0.25);
             break;
           case 'laikipia':
             this.desiredTarget.set(13, 0.7, -13);
@@ -836,32 +872,36 @@ export function registerKWSComponents() {
             break;
           case 'nyeri':
             this.desiredTarget.set(5, 0.9, 6);
-            this.desiredSpherical.set(20, 0.90, 0.1);
+            this.desiredSpherical.set(20, 0.9, 0.1);
             break;
           case 'xai':
-            this.desiredTarget.set(0, 7.2, -16);
-            this.desiredSpherical.set(19, 1.35, 0.0);
+            this.desiredTarget.set(0, 9.2, -20);
+            this.desiredSpherical.set(18, 1.48, 0.0);
             break;
           case 'incident':
             this.desiredTarget.set(this.data.focusX, 0.8, this.data.focusZ);
-            this.desiredSpherical.set(17, 0.92, 0.25);
+            this.desiredSpherical.set(18, 0.92, 0.25);
             break;
-          default: // overview
+          default:
             this.desiredTarget.set(0, 0.5, 3);
             this.desiredSpherical.set(36, 0.92, 0.14);
             break;
         }
+      },
+      applyCameraPose() {
+        const offset = new THREE.Vector3().setFromSpherical(this.spherical);
+        const camPos = this.target.clone().add(offset);
+        this.el.object3D.position.copy(camPos);
+        // Matrix4.lookAt(eye, target, up) orients -Z toward target (required for A-Frame camera Group!)
+        this._lookMat.lookAt(camPos, this.target, this._up);
+        this.el.object3D.quaternion.setFromRotationMatrix(this._lookMat);
       },
       tick() {
         this.target.lerp(this.desiredTarget, 0.08);
         this.spherical.radius = THREE.MathUtils.lerp(this.spherical.radius, this.desiredSpherical.radius, 0.08);
         this.spherical.phi = THREE.MathUtils.lerp(this.spherical.phi, this.desiredSpherical.phi, 0.08);
         this.spherical.theta = THREE.MathUtils.lerp(this.spherical.theta, this.desiredSpherical.theta, 0.08);
-
-        const offset = new THREE.Vector3().setFromSpherical(this.spherical);
-        const camPos = this.target.clone().add(offset);
-        this.el.object3D.position.copy(camPos);
-        this.el.object3D.lookAt(this.target);
+        this.applyCameraPose();
       },
     });
   }

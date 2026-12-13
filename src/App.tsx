@@ -195,9 +195,9 @@ export default function App() {
       </header>
 
       {/* Main 3-Column Operations Workspace */}
-      <main className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[356px_1fr_410px]">
+      <main className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[340px_1fr_390px] overflow-y-auto lg:overflow-hidden">
         {/* Left Column: Scout SMS Input Console & Active Incident Queue */}
-        <section className="flex flex-col min-h-0 border-r border-white/10 bg-[#0C1311] overflow-y-auto kws-scroll">
+        <section className="order-2 lg:order-1 flex flex-col lg:min-h-0 border-t lg:border-t-0 lg:border-r border-white/10 bg-[#0C1311] lg:overflow-y-auto kws-scroll">
           <div className="p-4 border-b border-white/10 space-y-3">
             <div className="flex items-baseline justify-between">
               <h1 className="font-display text-base font-semibold text-slate-100">
@@ -348,7 +348,7 @@ export default function App() {
         </section>
 
         {/* Center Viewport: A-Frame 3D Topographical Conservancy Map */}
-        <section className="relative min-h-[380px] lg:min-h-0 bg-[#090E0D] overflow-hidden">
+        <section className="order-1 lg:order-2 relative h-[52vh] min-h-[360px] lg:h-full lg:min-h-0 shrink-0 bg-[#090E0D] overflow-hidden">
           <ConservancyScene
             incidents={incidents}
             selectedIncident={selectedIncident}
@@ -379,7 +379,7 @@ export default function App() {
         </section>
 
         {/* Right Column: Explainable NLP & Reasoning Inspector (XAI) */}
-        <aside className="flex flex-col min-h-0 border-l border-white/10 bg-[#0C1311] overflow-hidden">
+        <aside className="order-3 flex flex-col lg:min-h-0 border-t lg:border-t-0 lg:border-l border-white/10 bg-[#0C1311] lg:overflow-hidden">
           <div className="p-4 border-b border-white/10 space-y-3">
             <div className="flex items-baseline justify-between">
               <h2 className="font-display text-base font-semibold text-slate-100">
