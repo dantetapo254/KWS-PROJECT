@@ -1,0 +1,6 @@
+{
+  "name": "KWS Conflict Radar — Human-Wildlife Conflict Spatial NLP",
+  "description": "Client-side Natural Language Processing and A-Frame 3D spatial expert system for Kenya Wildlife Service human-wildlife conflict alert parsing and automated dispatch across Tsavo, Laikipia, and Nyeri corridors.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

@@ -1,0 +1,58 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    background-color: #090e0d;
+    color: #e8efea;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars for inspector panels */
+.kws-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.kws-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.kws-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
+}
+.kws-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Ensure A-Frame canvas fills container cleanly without extra margins */
+a-scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.a-enter-vr-button,
+.a-enter-ar-button {
+  bottom: 16px !important;
+  right: 16px !important;
+}

@@ -1,0 +1,552 @@
+{
+  "metadata": {
+    "system": "Kenya Wildlife Service Human-Wildlife Conflict Dispatch Knowledge Base",
+    "corridors": ["Tsavo", "Laikipia", "Nyeri"],
+    "ruleCount": 30,
+    "cfRange": [-1.0, 1.0]
+  },
+  "rules": [
+    {
+      "id": "R01",
+      "name": "Human Casualty Immediate Medical Evac",
+      "category": "HUMAN_SAFETY",
+      "conditions": {
+        "humanInjury": true
+      },
+      "asserts": ["humanLifeThreat", "requiresAirSupport"],
+      "action": {
+        "dispatchUnit": "MEDICAL_EVAC",
+        "priorityLevel": "CRITICAL",
+        "tacticalOrder": "Scramble KWS trauma evacuation chopper and ground ambulance to sector coordinates."
+      },
+      "cf": 0.96,
+      "specificity": 2,
+      "rationale": "Confirmed human injury or casualty overrides routine patrol queues under KWS rapid life-safety protocol."
+    },
+    {
+      "id": "R02",
+      "name": "Human Injury with Megafauna Armed Escort",
+      "category": "HUMAN_SAFETY",
+      "conditions": {
+        "humanInjury": true,
+        "speciesIn": ["elephant", "buffalo", "lion", "hippo", "rhino"]
+      },
+      "asserts": ["humanLifeThreat", "hostileWildlifeContainment"],
+      "action": {
+        "dispatchUnit": "RAPID_RANGER_SQUAD",
+        "priorityLevel": "CRITICAL",
+        "tacticalOrder": "Deploy armed ranger containment team to secure casualty perimeter and deter aggressive animal."
+      },
+      "cf": 0.94,
+      "specificity": 3,
+      "rationale": "Dangerous wildlife remaining near an injured civilian prevents medical access without armed ranger cover."
+    },
+    {
+      "id": "R03",
+      "name": "Large Elephant Herd Crop Raid Aerial Drive",
+      "category": "AERIAL_DISPATCH",
+      "conditions": {
+        "species": "elephant",
+        "minHerdSize": 6,
+        "cropRaiding": true
+      },
+      "asserts": ["requiresAirSupport", "largeHerdContainment"],
+      "action": {
+        "dispatchUnit": "AERIAL_HELO",
+        "priorityLevel": "CRITICAL",
+        "tacticalOrder": "Launch low-altitude helicopter push to steer elephant herd back through corridor boundary."
+      },
+      "cf": 0.89,
+      "specificity": 3,
+      "rationale": "Herds of 6+ elephants in community shambas cannot be safely turned on foot at night without aerial guidance."
+    },
+    {
+      "id": "R04",
+      "name": "Rhino Out-of-Park Fence Breach High Security",
+      "category": "ANTI_POACHING",
+      "conditions": {
+        "species": "rhino",
+        "fenceBreach": true
+      },
+      "asserts": ["requiresAirSupport", "perimeterCompromised", "criticalAssetExposure"],
+      "action": {
+        "dispatchUnit": "AERIAL_HELO",
+        "priorityLevel": "CRITICAL",
+        "tacticalOrder": "Immediate aerial surveillance lock on stray rhino plus armed anti-poaching cordon."
+      },
+      "cf": 0.97,
+      "specificity": 3,
+      "rationale": "Black/white rhinos outside electric boundaries face extreme poaching exposure and pose severe collision hazards."
+    },
+    {
+      "id": "R05",
+      "name": "Injured or Snared Wildlife Veterinary Darting",
+      "category": "VET_INTERVENTION",
+      "conditions": {
+        "animalInjured": true
+      },
+      "asserts": ["requiresVetStabilization"],
+      "action": {
+        "dispatchUnit": "VET_DART_TEAM",
+        "priorityLevel": "HIGH",
+        "tacticalOrder": "Dispatch mobile KWS veterinary unit with immobilization darts and snare-removal kit."
+      },
+      "cf": 0.91,
+      "specificity": 2,
+      "rationale": "Wounded or snared wildlife suffers elevated aggression and infection risk requiring rapid chemical immobilization."
+    },
+    {
+      "id": "R06",
+      "name": "Snared Megafauna Aerial + Vet Joint Ops",
+      "category": "VET_INTERVENTION",
+      "conditions": {
+        "animalInjured": true,
+        "speciesIn": ["elephant", "rhino", "lion", "buffalo"]
+      },
+      "asserts": ["requiresVetStabilization", "requiresAirSupport"],
+      "action": {
+        "dispatchUnit": "VET_DART_TEAM",
+        "priorityLevel": "CRITICAL",
+        "tacticalOrder": "Coordinate vet darting team with aerial spotter to locate and treat wounded key species."
+      },
+      "cf": 0.93,
+      "specificity": 3,
+      "rationale": "Large injured mammals move rapidly through dense bush and require both vet sedation and aerial tracking."
+    },
+    {
+      "id": "R07",
+      "name": "Poaching / Snare Trap Detected Anti-Poaching Sweep",
+      "category": "ANTI_POACHING",
+      "conditions": {
+        "poachingOrSnare": true
+      },
+      "asserts": ["securityBreach", "hostileWildlifeContainment"],
+      "action": {
+        "dispatchUnit": "RAPID_RANGER_SQUAD",
+        "priorityLevel": "CRITICAL",
+        "tacticalOrder": "Deploy K9/armed ranger ambush patrol to sweep snares and secure illegal entry tracks."
+      },
+      "cf": 0.92,
+      "specificity": 2,
+      "rationale": "Wire snares or gunshot reports indicate active poaching threats requiring immediate armed ranger sweep."
+    },
+    {
+      "id": "R08",
+      "name": "Electric Fence Breach Repair Dispatch",
+      "category": "FENCE_SECURITY",
+      "conditions": {
+        "fenceBreach": true
+      },
+      "asserts": ["perimeterCompromised"],
+      "action": {
+        "dispatchUnit": "FENCE_REPAIR_CREW",
+        "priorityLevel": "HIGH",
+        "tacticalOrder": "Dispatch high-voltage fence technicians with energizer diagnostics and tension wire spools."
+      },
+      "cf": 0.88,
+      "specificity": 1,
+      "rationale": "Unrepaired fence cuts allow continuous nocturnal crossings along Tsavo, Laikipia, and Nyeri boundaries."
+    },
+    {
+      "id": "R09",
+      "name": "Elephant Fence Breach Dual PAC & Repair",
+      "category": "FENCE_SECURITY",
+      "conditions": {
+        "species": "elephant",
+        "fenceBreach": true
+      },
+      "asserts": ["perimeterCompromised", "largeHerdContainment"],
+      "action": {
+        "dispatchUnit": "PROBLEM_ANIMAL_CONTROL",
+        "priorityLevel": "HIGH",
+        "tacticalOrder": "Send PAC thunderflash unit ahead of fence crew to clear tuskers away from broken barrier."
+      },
+      "cf": 0.87,
+      "specificity": 2,
+      "rationale": "Fence repair technicians cannot restore voltage while elephants remain actively breaching the sector."
+    },
+    {
+      "id": "R10",
+      "name": "School or Settlement Proximity Emergency",
+      "category": "HUMAN_SAFETY",
+      "conditions": {
+        "vulnerableProximity": true,
+        "speciesIn": ["elephant", "lion", "buffalo", "leopard", "hyena", "hippo"]
+      },
+      "asserts": ["humanLifeThreat"],
+      "action": {
+        "dispatchUnit": "RAPID_RANGER_SQUAD",
+        "priorityLevel": "CRITICAL",
+        "tacticalOrder": "Establish protective ranger cordon between wildlife and school/boma perimeter immediately."
+      },
+      "cf": 0.92,
+      "specificity": 2,
+      "rationale": "Dangerous wildlife near schools, markets, or dense bomas creates acute civilian encounter risk."
+    },
+    {
+      "id": "R11",
+      "name": "Lion Livestock Boma Attack Response",
+      "category": "LIVESTOCK_DEFENSE",
+      "conditions": {
+        "species": "lion",
+        "livestockAttack": true
+      },
+      "asserts": ["predatorRepeatRisk"],
+      "action": {
+        "dispatchUnit": "RAPID_RANGER_SQUAD",
+        "priorityLevel": "HIGH",
+        "tacticalOrder": "Deploy predator response rangers to secure boma, document kills, and track pride spoor."
+      },
+      "cf": 0.88,
+      "specificity": 2,
+      "rationale": "Lions raiding livestock bomas face high retaliatory poisoning or spearing risk without rapid KWS presence."
+    },
+    {
+      "id": "R12",
+      "name": "Nocturnal Pride Livestock Raid Vet Relocation",
+      "category": "VET_INTERVENTION",
+      "conditions": {
+        "species": "lion",
+        "livestockAttack": true,
+        "timeOfDay": "night"
+      },
+      "asserts": ["predatorRepeatRisk", "requiresVetStabilization"],
+      "action": {
+        "dispatchUnit": "VET_DART_TEAM",
+        "priorityLevel": "HIGH",
+        "tacticalOrder": "Place veterinary capture unit on standby for collar fitting or translocation of repeat raiders."
+      },
+      "cf": 0.78,
+      "specificity": 3,
+      "rationale": "Nighttime pride attacks on pastoralist bomas often require chemical capture and collaring."
+    },
+    {
+      "id": "R13",
+      "name": "Hyena Pack Boma Depredation PAC Deterrence",
+      "category": "LIVESTOCK_DEFENSE",
+      "conditions": {
+        "species": "hyena",
+        "livestockAttack": true
+      },
+      "asserts": ["predatorRepeatRisk"],
+      "action": {
+        "dispatchUnit": "PROBLEM_ANIMAL_CONTROL",
+        "priorityLevel": "HIGH",
+        "tacticalOrder": "Deploy PAC unit with acoustic deterrents and predator-proof boma reinforcement."
+      },
+      "cf": 0.82,
+      "specificity": 2,
+      "rationale": "Spotted hyena packs return to breached goat/sheep enclosures unless deterred immediately."
+    },
+    {
+      "id": "R14",
+      "name": "Leopard Livestock Raid Capture & Relocation",
+      "category": "VET_INTERVENTION",
+      "conditions": {
+        "species": "leopard",
+        "livestockAttack": true
+      },
+      "asserts": ["predatorRepeatRisk"],
+      "action": {
+        "dispatchUnit": "VET_DART_TEAM",
+        "priorityLevel": "HIGH",
+        "tacticalOrder": "Deploy vet/PAC team with humane box trap and tranquilizer dart kit for leopard extraction."
+      },
+      "cf": 0.83,
+      "specificity": 2,
+      "rationale": "Leopards hiding near bomas or thickets after taking goats require specialized trapping or darting."
+    },
+    {
+      "id": "R15",
+      "name": "Solitary Bull Elephant Crop Raid PAC Drive",
+      "category": "CROP_PROTECTION",
+      "conditions": {
+        "species": "elephant",
+        "maxHerdSize": 3,
+        "cropRaiding": true
+      },
+      "asserts": ["cropLossActive"],
+      "action": {
+        "dispatchUnit": "PROBLEM_ANIMAL_CONTROL",
+        "priorityLevel": "HIGH",
+        "tacticalOrder": "Dispatch ground PAC vehicle with chili-smoke crackers and spotlighting gear to drive bull back."
+      },
+      "cf": 0.86,
+      "specificity": 3,
+      "rationale": "Small elephant groups (1–3 bulls) are effectively deterred by ground PAC squads without helicopter cost."
+    },
+    {
+      "id": "R16",
+      "name": "Buffalo Herd Near Farmland Containment",
+      "category": "CROP_PROTECTION",
+      "conditions": {
+        "species": "buffalo",
+        "minHerdSize": 3
+      },
+      "asserts": ["hostileWildlifeContainment"],
+      "action": {
+        "dispatchUnit": "RAPID_RANGER_SQUAD",
+        "priorityLevel": "HIGH",
+        "tacticalOrder": "Dispatch armed rangers to herd stray cape buffalo back inside park boundary before dawn."
+      },
+      "cf": 0.85,
+      "specificity": 2,
+      "rationale": "Stray buffalo herds are highly unpredictable and pose severe goring risks to early-morning farmers."
+    },
+    {
+      "id": "R17",
+      "name": "Tsavo Highway / SGR Elephant Crossing Escort",
+      "category": "HUMAN_SAFETY",
+      "conditions": {
+        "corridor": "Tsavo",
+        "species": "elephant",
+        "vulnerableProximity": true
+      },
+      "asserts": ["requiresAirSupport", "humanLifeThreat"],
+      "action": {
+        "dispatchUnit": "RAPID_RANGER_SQUAD",
+        "priorityLevel": "CRITICAL",
+        "tacticalOrder": "Coordinate Tsavo traffic hold and ranger crossing escort near Mombasa Rd / SGR underpasses."
+      },
+      "cf": 0.90,
+      "specificity": 3,
+      "rationale": "Elephants near Manyani/Voi/Mtito transport corridors risk catastrophic vehicle or rail collisions."
+    },
+    {
+      "id": "R18",
+      "name": "Laikipia Multi-Species Predator Conflict",
+      "category": "LIVESTOCK_DEFENSE",
+      "conditions": {
+        "corridor": "Laikipia",
+        "speciesIn": ["lion", "hyena", "leopard", "cheetah"],
+        "livestockAttack": true
+      },
+      "asserts": ["predatorRepeatRisk"],
+      "action": {
+        "dispatchUnit": "COMMUNITY_LIAISON",
+        "priorityLevel": "MODERATE",
+        "tacticalOrder": "Alert Laikipia community scouts for livestock verification and compensation claim intake."
+      },
+      "cf": 0.74,
+      "specificity": 3,
+      "rationale": "Prompt scout verification in Laikipia prevents retaliatory community action against carnivores."
+    },
+    {
+      "id": "R19",
+      "name": "Nyeri Highland Salient Fence & Crop Sweep",
+      "category": "FENCE_SECURITY",
+      "conditions": {
+        "corridor": "Nyeri",
+        "fenceBreach": true,
+        "cropRaiding": true
+      },
+      "asserts": ["perimeterCompromised", "cropLossActive"],
+      "action": {
+        "dispatchUnit": "FENCE_REPAIR_CREW",
+        "priorityLevel": "HIGH",
+        "tacticalOrder": "Mobilize Mweiga/Aberdare fence maintenance crew to patch salient breach and clear shambas."
+      },
+      "cf": 0.89,
+      "specificity": 3,
+      "rationale": "Breaches along the Aberdare/Nyeri salient quickly trigger cascading maize raids across smallholder farms."
+    },
+    {
+      "id": "R20",
+      "name": "Hippo Riverbank / Settlement Straying",
+      "category": "HUMAN_SAFETY",
+      "conditions": {
+        "species": "hippo",
+        "vulnerableProximity": true
+      },
+      "asserts": ["humanLifeThreat"],
+      "action": {
+        "dispatchUnit": "PROBLEM_ANIMAL_CONTROL",
+        "priorityLevel": "HIGH",
+        "tacticalOrder": "Dispatch PAC rangers to guide stray hippo back to river channel and warn nearby homesteads."
+      },
+      "cf": 0.84,
+      "specificity": 2,
+      "rationale": "Hippos cut off from water corridors near settlements are responsible for severe nocturnal attacks."
+    },
+    {
+      "id": "R21",
+      "name": "Baboon Troop Maize Raid Non-Lethal Deterrence",
+      "category": "CROP_PROTECTION",
+      "conditions": {
+        "species": "baboon",
+        "cropRaiding": true
+      },
+      "asserts": ["cropLossActive"],
+      "action": {
+        "dispatchUnit": "COMMUNITY_LIAISON",
+        "priorityLevel": "LOW",
+        "tacticalOrder": "Assign community scout liaison to coordinate non-lethal crop guarding and scare-line setup."
+      },
+      "cf": 0.76,
+      "specificity": 2,
+      "rationale": "Primate crop raiding is best mitigated via local scout coordination rather than armed or aerial assets."
+    },
+    {
+      "id": "R22",
+      "name": "Nocturnal Urgency Escalation Boost",
+      "category": "AERIAL_DISPATCH",
+      "conditions": {
+        "timeOfDay": "night",
+        "urgencyBoost": true,
+        "minFuzzyThreat": 0.55
+      },
+      "asserts": ["escalationAlert"],
+      "action": {
+        "dispatchUnit": "RAPID_RANGER_SQUAD",
+        "priorityLevel": "HIGH",
+        "tacticalOrder": "Escalate to night-vision equipped rapid ranger response due to urgent nocturnal distress signal."
+      },
+      "cf": 0.72,
+      "specificity": 3,
+      "rationale": "Low visibility and urgent Kiswahili/English distress indicators amplify nighttime escalation probability."
+    },
+    {
+      "id": "R23",
+      "name": "Multi-Animal Large Herd Threshold Alert",
+      "category": "AERIAL_DISPATCH",
+      "conditions": {
+        "minHerdSize": 10,
+        "speciesIn": ["elephant", "buffalo"]
+      },
+      "asserts": ["requiresAirSupport", "largeHerdContainment"],
+      "action": {
+        "dispatchUnit": "AERIAL_HELO",
+        "priorityLevel": "CRITICAL",
+        "tacticalOrder": "Assign helicopter herd-herding sortie for 10+ megafauna incursion."
+      },
+      "cf": 0.85,
+      "specificity": 2,
+      "rationale": "Double-digit megafauna herds require aerial vectoring to prevent scattering into adjacent villages."
+    },
+    {
+      "id": "R24",
+      "name": "General Crop Raiding PAC Verification",
+      "category": "CROP_PROTECTION",
+      "conditions": {
+        "cropRaiding": true,
+        "minFuzzyThreat": 0.30
+      },
+      "asserts": ["cropLossActive"],
+      "action": {
+        "dispatchUnit": "PROBLEM_ANIMAL_CONTROL",
+        "priorityLevel": "MODERATE",
+        "tacticalOrder": "Route nearest PAC patrol for shamba damage assessment and wildlife pushback."
+      },
+      "cf": 0.68,
+      "specificity": 2,
+      "rationale": "Active crop damage requires timely PAC presence and farmer loss documentation."
+    },
+    {
+      "id": "R25",
+      "name": "Chained Rule: Air Support + Perimeter Breach Coordination",
+      "category": "FENCE_SECURITY",
+      "conditions": {
+        "requiresFact": ["requiresAirSupport", "perimeterCompromised"]
+      },
+      "asserts": ["jointCorridorLockdown"],
+      "action": {
+        "dispatchUnit": "FENCE_REPAIR_CREW",
+        "priorityLevel": "CRITICAL",
+        "tacticalOrder": "Stage fence repair team directly behind aerial push corridor for immediate gap sealing."
+      },
+      "cf": 0.81,
+      "specificity": 3,
+      "rationale": "Forward-chained synthesis: sealing the fence immediately after aerial herd pushback prevents immediate re-entry."
+    },
+    {
+      "id": "R26",
+      "name": "Chained Rule: Human Threat + Predator Repeat Liaison",
+      "category": "COMMUNITY_LIAISON",
+      "conditions": {
+        "requiresFact": ["humanLifeThreat", "predatorRepeatRisk"]
+      },
+      "asserts": ["jointCommunityAlert"],
+      "action": {
+        "dispatchUnit": "COMMUNITY_LIAISON",
+        "priorityLevel": "HIGH",
+        "tacticalOrder": "Broadcast SMS safety advisory to adjacent homesteads and deploy community liaison officer."
+      },
+      "cf": 0.79,
+      "specificity": 3,
+      "rationale": "Forward-chained synthesis: simultaneous human threat and predator depredation requires immediate community warning."
+    },
+    {
+      "id": "R27",
+      "name": "Chained Rule: Vet Stabilization Escort",
+      "category": "VET_INTERVENTION",
+      "conditions": {
+        "requiresFact": ["requiresVetStabilization", "hostileWildlifeContainment"]
+      },
+      "asserts": ["vetEscortActive"],
+      "action": {
+        "dispatchUnit": "RAPID_RANGER_SQUAD",
+        "priorityLevel": "HIGH",
+        "tacticalOrder": "Assign armed ranger flank guard to protect veterinary darting team during approach."
+      },
+      "cf": 0.82,
+      "specificity": 3,
+      "rationale": "Forward-chained synthesis: veterinary officers darting aggressive or wounded wildlife require armed ranger cover."
+    },
+    {
+      "id": "R28",
+      "name": "Inhibitory Rule: Low-Threat Primate Suppresses Helicopter",
+      "category": "AERIAL_DISPATCH",
+      "conditions": {
+        "species": "baboon",
+        "humanInjury": false,
+        "fenceBreach": false
+      },
+      "asserts": [],
+      "action": {
+        "dispatchUnit": "AERIAL_HELO",
+        "priorityLevel": "LOW",
+        "tacticalOrder": "Inhibit aerial helicopter deployment for routine primate sightings."
+      },
+      "cf": -0.82,
+      "specificity": 3,
+      "rationale": "Negative certainty weight prevents wasteful helicopter scrambling for low-threat baboon crop nuisance."
+    },
+    {
+      "id": "R29",
+      "name": "Inhibitory Rule: Uninjured Wildlife Suppresses Vet Dart Team",
+      "category": "VET_INTERVENTION",
+      "conditions": {
+        "animalInjured": false,
+        "poachingOrSnare": false,
+        "livestockAttack": false
+      },
+      "asserts": [],
+      "action": {
+        "dispatchUnit": "VET_DART_TEAM",
+        "priorityLevel": "LOW",
+        "tacticalOrder": "Conserve veterinary dart team unless animal injury, snare, or predator relocation is indicated."
+      },
+      "cf": -0.58,
+      "specificity": 3,
+      "rationale": "Negative certainty factor preserves scarce veterinary units for medical/immobilization emergencies."
+    },
+    {
+      "id": "R30",
+      "name": "Inhibitory Rule: Intact Fence Suppresses Repair Crew",
+      "category": "FENCE_SECURITY",
+      "conditions": {
+        "fenceBreach": false,
+        "poachingOrSnare": false
+      },
+      "asserts": [],
+      "action": {
+        "dispatchUnit": "FENCE_REPAIR_CREW",
+        "priorityLevel": "LOW",
+        "tacticalOrder": "No fence-repair crew required when perimeter voltage and barrier integrity are intact."
+      },
+      "cf": -0.70,
+      "specificity": 2,
+      "rationale": "Negative evidence rule keeps fence technicians available for confirmed barrier cuts."
+    }
+  ]
+}
