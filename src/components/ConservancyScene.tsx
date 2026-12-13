@@ -11,6 +11,12 @@ export interface ActiveIncident {
   scout: string;
   rawText: string;
   corroboratedCount: number;
+  voiceNote?: {
+    url: string;
+    durationSec: number;
+    mimeType: string;
+    language: string;
+  };
   nlp: {
     tokens: Array<{
       index: number;

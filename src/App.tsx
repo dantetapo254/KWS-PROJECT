@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Send, RotateCcw, SlidersHorizontal, Eye, Compass, Layers } from 'lucide-react';
+import { Send, RotateCcw, SlidersHorizontal, Eye, Compass, Layers, Mic, Square, Trash2, Volume2 } from 'lucide-react';
 import { NLPEngine, PRESET_ALERTS } from './engine/NLPEngine.js';
 import { InferenceEngine } from './engine/InferenceEngine.js';
 import { ConservancyScene, type ActiveIncident } from './components/ConservancyScene';
 import { RuleEditorModal } from './components/RuleEditorModal';
+import { useVoiceNote, formatDuration, type VoiceNoteDraft } from './hooks/useVoiceNote';
 
 function formatTimeNow() {
   const d = new Date();
@@ -41,14 +42,22 @@ export default function App() {
   const [isRuleEditorOpen, setIsRuleEditorOpen] = useState<boolean>(false);
   const [lastClusterNotice, setLastClusterNotice] = useState<string | null>(null);
 
+  const handleVoiceTranscript = useCallback((transcript: string) => {
+    setSmsInput(transcript);
+  }, []);
+
+  const voice = useVoiceNote(handleVoiceTranscript);
+
   const selectedIncident = useMemo(
     () => incidents.find((i) => i.id === selectedId) || incidents[0] || null,
     [incidents, selectedId]
   );
 
   const runAlertPipeline = useCallback(
-    (text: string, scout: string) => {
-      const trimmed = text.trim();
+    (text: string, scout: string, attachedVoiceNote?: VoiceNoteDraft | null) => {
+      const trimmed =
+        text.trim() ||
+        (attachedVoiceNote ? 'Voice note transmission recorded — awaiting manual text summary.' : '');
       if (!trimmed) return;
 
       const nlp = nlpRef.current.analyze(trimmed, incidents);
@@ -66,6 +75,7 @@ export default function App() {
             return {
               ...inc,
               corroboratedCount: inc.corroboratedCount + 1,
+              voiceNote: attachedVoiceNote || inc.voiceNote,
               nlp: {
                 ...inc.nlp,
                 duplicateCheck: nlp.duplicateCheck,
@@ -88,9 +98,10 @@ export default function App() {
       const newIncident: ActiveIncident = {
         id: newId,
         timestamp: formatTimeNow(),
-        scout: scout.trim() || 'Field Scout SMS',
+        scout: scout.trim() || (attachedVoiceNote ? 'Voice Note Scout' : 'Field Scout SMS'),
         rawText: trimmed,
         corroboratedCount: 1,
+        voiceNote: attachedVoiceNote || undefined,
         nlp,
         inference,
       };
@@ -102,6 +113,15 @@ export default function App() {
     },
     [incidents]
   );
+
+  const handleSubmitDispatch = () => {
+    if (voice.isRecording) {
+      voice.stopSpeaking();
+      return;
+    }
+    const attached = voice.consumeDraft();
+    runAlertPipeline(smsInput, scoutInput, attached);
+  };
 
   const handleApplyRuleEditor = (
     nextKB: ReturnType<InferenceEngine['getKB']>,
@@ -135,6 +155,10 @@ export default function App() {
   };
 
   const handleClearIncidents = () => {
+    incidents.forEach((inc) => {
+      if (inc.voiceNote?.url) URL.revokeObjectURL(inc.voiceNote.url);
+    });
+    voice.discardDraft();
     setIncidents([]);
     setLastClusterNotice(null);
     setCameraPreset('overview');
@@ -207,31 +231,118 @@ export default function App() {
             </div>
 
             <div className="space-y-2">
-              <input
-                type="text"
-                value={scoutInput}
-                onChange={(e) => setScoutInput(e.target.value)}
-                placeholder="Scout / Ranger sender..."
-                aria-label="Scout sender"
-                className="w-full px-3 py-1.5 text-xs bg-[#080C0B] border border-white/10 rounded-md text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-amber-500"
-              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={scoutInput}
+                  onChange={(e) => setScoutInput(e.target.value)}
+                  placeholder="Scout / Ranger sender..."
+                  aria-label="Scout sender"
+                  className="flex-1 min-w-0 px-3 py-1.5 text-xs bg-[#080C0B] border border-white/10 rounded-md text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-amber-500"
+                />
+                <select
+                  value={voice.language}
+                  onChange={(e) => voice.setLanguage(e.target.value as 'en-KE' | 'sw-KE' | 'en-US')}
+                  disabled={voice.isRecording}
+                  aria-label="Speech recognition language"
+                  className="px-2 py-1.5 text-xs bg-[#080C0B] border border-white/10 rounded-md text-slate-300 focus:outline-none focus:border-amber-500 disabled:opacity-50"
+                >
+                  <option value="en-KE">EN-KE</option>
+                  <option value="sw-KE">SW-KE</option>
+                  <option value="en-US">EN-US</option>
+                </select>
+              </div>
               <textarea
                 rows={3}
                 value={smsInput}
                 onChange={(e) => setSmsInput(e.target.value)}
-                placeholder="Enter English, Kiswahili, or Sheng wildlife conflict SMS..."
-                aria-label="Incoming conflict SMS text"
+                placeholder={
+                  voice.isRecording
+                    ? 'Listening... speak your wildlife conflict report now.'
+                    : 'Enter or click Speak to dictate an English, Kiswahili, or Sheng report...'
+                }
+                aria-label="Incoming conflict SMS or spoken voice note transcript"
                 className="w-full px-3 py-2 text-sm bg-[#080C0B] border border-white/15 rounded-lg text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-amber-500 resize-none leading-relaxed"
               />
             </div>
 
+            {/* Live Microphone Recording Indicator */}
+            {voice.isRecording && (
+              <div className="flex items-center justify-between gap-3 px-3 py-2 bg-red-950/40 border border-red-500/40 rounded-lg">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-end gap-0.5 h-4 shrink-0" aria-hidden="true">
+                    {voice.audioLevels.map((lvl, idx) => (
+                      <span
+                        key={idx}
+                        className="w-1 bg-red-400 rounded-sm transition-all duration-75"
+                        style={{ height: `${Math.round(lvl * 16)}px` }}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-xs font-medium text-red-200 truncate">
+                    {voice.speechSupported ? 'Listening & recording voice note' : 'Recording voice note audio'}
+                  </span>
+                </div>
+                <span className="font-mono-tabular text-xs font-semibold text-red-300 shrink-0">
+                  {formatDuration(voice.elapsedSec)}
+                </span>
+              </div>
+            )}
+
+            {/* Attached Voice Note Preview Player */}
+            {voice.draft && !voice.isRecording && (
+              <div className="p-2.5 bg-[#121D1A] border border-emerald-500/35 rounded-lg space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="flex items-center gap-1.5 font-medium text-emerald-300">
+                    <Volume2 className="w-3.5 h-3.5" />
+                    Voice Note Ready · <span className="font-mono-tabular">{formatDuration(voice.draft.durationSec)}</span>
+                  </span>
+                  <button
+                    onClick={voice.discardDraft}
+                    className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-red-300 transition-colors"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    Discard
+                  </button>
+                </div>
+                <audio controls src={voice.draft.url} className="w-full h-8" />
+              </div>
+            )}
+
+            {voice.error && (
+              <div className="p-2.5 bg-red-950/40 border border-red-500/35 rounded-md text-xs text-red-200 leading-relaxed">
+                {voice.error}
+              </div>
+            )}
+
             <div className="flex items-center gap-2">
               <button
-                onClick={() => runAlertPipeline(smsInput, scoutInput)}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg transition-colors whitespace-nowrap"
+                onClick={voice.isRecording ? voice.stopSpeaking : voice.startSpeaking}
+                className={`flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                  voice.isRecording
+                    ? 'bg-red-500 hover:bg-red-400 text-white'
+                    : 'bg-[#172521] hover:bg-[#1E312B] text-emerald-300 border border-emerald-500/35'
+                }`}
+              >
+                {voice.isRecording ? (
+                  <>
+                    <Square className="w-3.5 h-3.5 fill-current" />
+                    Stop
+                  </>
+                ) : (
+                  <>
+                    <Mic className="w-3.5 h-3.5" />
+                    Speak
+                  </>
+                )}
+              </button>
+              <button
+                onClick={handleSubmitDispatch}
+                disabled={voice.isRecording}
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 rounded-lg transition-colors whitespace-nowrap"
               >
                 <Send className="w-3.5 h-3.5" />
-                Parse &amp; Dispatch
+                {voice.draft ? 'Send Voice Note' : 'Parse & Dispatch'}
               </button>
               <button
                 onClick={handleClearIncidents}
@@ -321,12 +432,20 @@ export default function App() {
                           {inc.nlp.fuzzyThreat.label}
                         </span>
                       </div>
-                      <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-400 font-mono-tabular">
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400 font-mono-tabular">
                         <span>{inc.id}</span>
                         <span aria-hidden="true">·</span>
                         <span>{inc.nlp.entities.corridor}</span>
                         <span aria-hidden="true">·</span>
                         <span>{inc.timestamp}</span>
+                        {inc.voiceNote && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-emerald-400">
+                              Voice Note {formatDuration(inc.voiceNote.durationSec)}
+                            </span>
+                          </>
+                        )}
                         {inc.corroboratedCount > 1 && (
                           <>
                             <span aria-hidden="true">·</span>
@@ -435,12 +554,22 @@ export default function App() {
               <>
                 {inspectorTab === 'overview' && (
                   <div className="space-y-5">
-                    {/* Raw SMS Quote */}
-                    <div className="p-3 bg-[#080C0B] border border-white/10 rounded-lg">
-                      <div className="text-[11px] text-slate-400 mb-1">Raw Scout Transmission</div>
+                    {/* Raw SMS / Voice Note Transmission */}
+                    <div className="p-3 bg-[#080C0B] border border-white/10 rounded-lg space-y-2.5">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <div className="text-[11px] text-slate-400">Raw Scout Transmission</div>
+                        {selectedIncident.voiceNote && (
+                          <span className="font-mono-tabular text-[11px] text-emerald-400">
+                            Voice Note · {formatDuration(selectedIncident.voiceNote.durationSec)} · {selectedIncident.voiceNote.language}
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs text-slate-200 leading-relaxed">
                         {selectedIncident.rawText}
                       </p>
+                      {selectedIncident.voiceNote && (
+                        <audio controls src={selectedIncident.voiceNote.url} className="w-full h-8" />
+                      )}
                     </div>
 
                     {/* Extracted NER Grid */}
